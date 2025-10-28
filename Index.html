@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jashpur CodeChef Masters Leaderboard</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+    
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; 
+            padding-top: 64px; 
+        }
+        /* Custom colors inspired by CodeChef */
+        .cc-dark { background-color: #1a1a2e; color: #e9eef2; }
+        .cc-nav { background-color: #2c2c54; } 
+        .cc-specialist { color: #5ad4e0; } 
+        .cc-expert { color: #7676ff; }
+        .cc-candidate-master { color: #f59e0b; } 
+        .cc-pupil { color: #32cd32; }
+        .cc-beginner { color: #008000; } 
+        .cc-newbie { color: #a9a9a9; } 
+
+        /* Grand Appreciation Gradient */
+        .top-1-card {
+            background: linear-gradient(135deg, #FFD700, #F7C300); 
+            color: #1a1a2e;
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(255, 215, 0, 0.5);
+        }
+        .top-2-card {
+            background: linear-gradient(135deg, #C0C0C0, #B0B0B0);
+            color: #1a1a2e;
+            box-shadow: 0 8px 15px rgba(192, 192, 192, 0.5);
+        }
+        .top-3-card {
+            background: linear-gradient(135deg, #CD7F32, #B86B2B); 
+            box-shadow: 0 6px 10px rgba(205, 127, 50, 0.5);
+        }
+        .increment-card {
+            border: 3px solid #f59e0b;
+            background-color: #fef3c7; 
+            color: #1a1a2e;
+        }
+        .student-card {
+             transition: all 0.3s ease;
+             cursor: pointer;
+        }
+
+       
+        .modal {
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+        }
+        .modal-content {
+            max-height: 90vh; 
+            overflow-y: auto; 
+        }
+
+        /* Custom Drag-and-Drop Area */
+        .drag-area {
+            border: 2px dashed #a9a9a9;
+            background-color: #fafafa;
+            transition: all 0.3s ease;
+        }
+        .drag-area.active {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        /* Style for the temporary image preview */
+        .photo-preview {
+            width: 96px; 
+            height: 96px; 
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #10b981;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="cc-nav fixed w-full top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- NavGurukul Image Logo Implementation -->
+                <div class="flex items-center">
+                    <a href="https://navgurukul.org/" target="_blank" class="flex items-center space-x-2">
+                        <!-- Logo image using the provided external URL -->
+                        <img src="https://admissions.navgurukul.org/assets/logo.71054d69.png" alt="NavGurukul Logo" class="h-8 w-auto">
+                        <!-- JCM text for small screens -->
+                      
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="showView('leaderboard')" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-150">Leaderboard</button>
+                    <button onclick="showView('level-increment')" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-150" id="level-increment-btn">
+                        Level Increments
+                    </button>
+                    <a href="https://www.codechef.com/" target="_blank" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-150">
+                        About CodeChef
+                    </a>
+                    <a href="https://www.codechef.com/contests" target="_blank" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-150">
+                        Contests
+                    </a>
+                    <div id="auth-status" class="text-xs text-gray-400">Public Access</div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow p-4 md:p-8 max-w-7xl mx-auto w-full">
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-gray-800 tracking-tight">
+                Jashpur CodeChef Masters
+            </h1>
+            <p id="subheading" class="text-lg md:text-xl text-gray-500 mt-2">Monthly Performance Leaderboard</p>
+        </header>
+        
+        <div id="loading-indicator" class="text-center text-gray-500 text-lg mt-12 hidden">
+          
+            Loading student data...
+        </div>
+
+        <!-- Leaderboard View -->
+        <div id="leaderboard-view" class="view">
+         
+            <section id="top-three-container" class="mb-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Top 3 Cards will be injected here -->
+            </section>
+
+            <!-- Remaining Students Grid -->
+            <section class="mt-8">
+                <h2 class="text-2xl font-bold mb-4 text-gray-700 border-b pb-2">All Participants (Rank 4+)</h2>
+                <div id="leaderboard-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Remaining Cards will be injected here -->
+                </div>
+            </section>
+        </div>
+
+        <!-- Level Increment View -->
+        <div id="level-increment-view" class="view hidden">
+            <section class="mt-8">
+                <h2 class="text-2xl font-bold mb-6 text-gray-700 border-b pb-2 flex items-center">
+                    <span class="mr-2">🚀 Level-Up Achievers!</span>
+                    <span class="text-sm font-normal text-gray-500">(Students who achieved a new rating tier this month)</span>
+                </h2>
+                <div id="increment-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Increment Cards will be injected here -->
+                </div>
+                <p id="no-increments" class="text-center text-gray-500 text-lg mt-12 hidden">
+                    No students achieved a level increment this month. Keep practicing!
+                </p>
+            </section>
+        </div>
+        
+        <!-- Add New Student Button (Relocated to bottom) -->
+        <div class="text-center mt-12">
+            <button onclick="openAddModal()" class="px-8 py-3 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition duration-150">
+                + Enroll New Jashpur Master
+            </button>
+        </div>
+    </main>
+    
+    <!-- --- MODALS --- -->
+
+    <!-- Edit/Update Student Modal -->
+    <div id="edit-modal" class="modal hidden">
+        <div class="modal-content bg-white p-6 rounded-xl shadow-2xl w-full max-w-md mx-4">
+            <h3 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">Edit Student Details</h3>
+            <form id="edit-form" onsubmit="saveEditedData(event)">
+                <input type="hidden" id="edit-doc-id">
+                <input type="hidden" id="edit-handle">
+
+                <!-- Name and Photo Section -->
+                <div class="mb-4">
+                    <label for="edit-name" class="block text-sm font-medium text-gray-700">Full Name</label>
+                    <input type="text" id="edit-name" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border">
+                </div>
+                <div class="mb-6 border p-4 rounded-lg bg-gray-50">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Profile Photo (Optional)</label>
+                    <div id="edit-photo-drag-area" class="drag-area p-6 text-center rounded-lg mb-3">
+                        <div id="edit-photo-preview-container" class="flex justify-center items-center mb-2">
+                             <img id="edit-photo-preview" class="photo-preview" src="" alt="Photo Preview">
+                        </div>
+                        <p class="text-sm text-gray-500">Drag & drop a photo here, or <span class="text-blue-600 font-semibold cursor-pointer">click to select file</span>.</p>
+                        <input type="file" id="edit-photo-file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'edit')">
+                    </div>
+                    <button type="button" onclick="document.getElementById('edit-photo-file').click()" class="w-full text-sm text-white bg-indigo-500 hover:bg-indigo-600 py-2 rounded-lg transition duration-150">Upload/Change Photo</button>
+                    <input type="hidden" id="edit-photo-base64">
+                </div>
+                
+                <!-- Rating and Module Section -->
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="edit-rating" class="block text-sm font-medium text-gray-700">Current Rating</label>
+                        <input type="number" id="edit-rating" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border">
+                    </div>
+                    <div>
+                        <label for="edit-previous-rating" class="block text-sm font-medium text-gray-700">Previous Rating</label>
+                        <input type="number" id="edit-previous-rating" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border">
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label for="edit-module" class="block text-sm font-medium text-gray-700">Module</label>
+                    <select id="edit-module" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border bg-white">
+                        <option value="4">Module 4</option>
+                        <option value="5A">Module 5A</option>
+                        <option value="5B">Module 5B</option>
+                        <option value="6A">Module 6A</option>
+                        <option value="6B">Module 6B</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-between space-x-3 mt-4">
+                    <button type="button" onclick="openDeleteConfirmModal()" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition duration-150">
+                        Delete Student
+                    </button>
+                    <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition duration-150 flex-grow">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+            <button onclick="closeModal('edit-modal')" class="text-sm text-gray-500 hover:text-gray-700 mt-3 block text-center w-full">Close</button>
+        </div>
+    </div>
+    
+    <!-- Add Student Modal -->
+    <div id="add-modal" class="modal hidden">
+        <div class="modal-content bg-white p-6 rounded-xl shadow-2xl w-full max-w-md mx-4">
+            <h3 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">Enroll New Jashpur Master</h3>
+            <form id="add-form" onsubmit="addStudentData(event)">
+                
+                <!-- Name and Handle -->
+                <div class="mb-4">
+                    <label for="add-name" class="block text-sm font-medium text-gray-700">Full Name</label>
+                    <input type="text" id="add-name" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border">
+                </div>
+                <div class="mb-4">
+                    <label for="add-handle" class="block text-sm font-medium text-gray-700">CodeChef Handle (Unique ID)</label>
+                    <input type="text" id="add-handle" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border" placeholder="e.g., your_unique_id">
+                </div>
+
+                <!-- Photo Upload Section -->
+                <div class="mb-6 border p-4 rounded-lg bg-gray-50">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Profile Photo (Optional)</label>
+                    <div id="add-photo-drag-area" class="drag-area p-6 text-center rounded-lg mb-3">
+                        <div id="add-photo-preview-container" class="flex justify-center items-center mb-2">
+                            <svg id="add-default-icon" class="w-24 h-24 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                             <img id="add-photo-preview" class="photo-preview hidden" src="" alt="Photo Preview">
+                        </div>
+                        <p class="text-sm text-gray-500">Drag & drop a photo here, or <span class="text-blue-600 font-semibold cursor-pointer">click to select file</span>.</p>
+                        <input type="file" id="add-photo-file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'add')">
+                    </div>
+                    <button type="button" onclick="document.getElementById('add-photo-file').click()" class="w-full text-sm text-white bg-indigo-500 hover:bg-indigo-600 py-2 rounded-lg transition duration-150">Upload Photo</button>
+                    <input type="hidden" id="add-photo-base64">
+                </div>
+                
+                <!-- Rating and Module -->
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="add-rating" class="block text-sm font-medium text-gray-700">Current Rating</label>
+                        <input type="number" id="add-rating" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border" value="1000">
+                    </div>
+                    <div>
+                        <label for="add-previous-rating" class="block text-sm font-medium text-gray-700">Previous Rating</label>
+                        <input type="number" id="add-previous-rating" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border" value="1000">
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <label for="add-module" class="block text-sm font-medium text-gray-700">Module</label>
+                    <select id="add-module" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border bg-white">
+                        <option value="4">Module 4</option>
+                        <option value="5A">Module 5A</option>
+                        <option value="5B">Module 5B</option>
+                        <option value="6A">Module 6A</option>
+                        <option value="6B">Module 6B</option>
+                    </select>
+                </div>
+
+                <div class="mt-6">
+                    <button type="submit" class="w-full px-6 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition duration-150">
+                        Add New Student
+                    </button>
+                </div>
+            </form>
+            <button onclick="closeModal('add-modal')" class="text-sm text-gray-500 hover:text-gray-700 mt-3 block text-center w-full">Close</button>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-confirm-modal" class="modal hidden">
+        <div class="modal-content bg-white p-6 rounded-xl shadow-2xl w-full max-w-sm mx-4 text-center">
+            <h3 class="text-xl font-bold mb-4 text-red-600">Confirm Deletion</h3>
+            <p class="text-gray-700 mb-6">Are you sure you want to permanently remove <span id="delete-student-name" class="font-bold"></span>?</p>
+            <div class="flex justify-center space-x-4">
+                <button onclick="deleteConfirmed()" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition duration-150">
+                    Yes, Delete
+                </button>
+                <button onclick="closeModal('delete-confirm-modal')" class="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 transition duration-150">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Footer -->
+    <footer class="cc-dark mt-10 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+                
+                <!-- Column 1: Jashpur CodeChef Masters -->
+                <div>
+                    <h4 class="font-extrabold text-lg text-indigo-400 mb-3">Jashpur CodeChef Masters</h4>
+                    <p class="text-gray-400">
+                        This local leaderboard is dedicated to recognizing the hard work and competitive spirit of students in the Jashpur area. It promotes skill development in competitive programming and celebrates every milestone.
+                    </p>
+                </div>
+
+                <!-- Column 2: About CodeChef (with link) -->
+                <div>
+                    <h4 class="font-extrabold text-lg text-yellow-400 mb-3">
+                        About <a href="https://www.codechef.com/" target="_blank" class="hover:underline text-yellow-300 transition duration-150">CodeChef</a>
+                    </h4>
+                    <p class="text-gray-400">
+                        <a href="https://www.codechef.com/" target="_blank" class="font-bold hover:text-yellow-300 transition duration-150">CodeChef</a> is a global programming community platform that hosts competitive programming contests. It's a non-profit educational initiative providing a platform for programmers to practice, improve, and be recognized.
+                    </p>
+                </div>
+
+                <!-- Column 3: NavGurukul & Local Status (with link) -->
+                <div>
+                    <h4 class="font-extrabold text-lg text-green-400 mb-3">
+                        <a href="https://navgurukul.org/" target="_blank" class="hover:underline text-green-300 transition duration-150">NavGurukul</a> Initiative
+                    </h4>
+                    <p class="text-gray-400 mb-4">
+                        We are proud to be part of the <a href="https://navgurukul.org/" target="_blank" class="font-bold hover:text-green-300 transition duration-150">NavGurukul</a> ecosystem, focusing on empowering youth through coding and technology education, making high-quality tech skills accessible to everyone.
+                    </p>
+                    <p class="text-gray-500 text-xs">
+                        *Local App Status: Data is stored in your browser's local storage and is not shared online. Any changes persist on this machine only.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Visit NavGurukul Link - Added here -->
+             <div class="text-center mt-6 pt-4 border-t border-gray-700">
+                 <a href="https://navgurukul.org/" target="_blank" class="text-xl font-bold text-indigo-400 hover:text-indigo-300 transition duration-150 hover:underline inline-flex items-center space-x-2">
+                    <!-- NEW IMAGE ADDED HERE -->
+                    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-AL_LvjMFWINIYwoQvh3PvUyvRo_6lB3xbsCGzwgY0mboNvX8o68GRm5ar_03Q7G0Kkc&usqp=CAU" alt="NavGurukul Campus View" class="w-10 h-10 rounded-lg object-cover border-2 border-indigo-400" onerror="this.onerror=null; this.src='https://placehold.co/40x40/4f46e5/ffffff?text=NG';">
+                    
+                    <span>Visit NavGurukul</span>
+                    
+                    <!-- Small arrow icon for link context -->
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
+                    </svg>
+                 </a>
+            </div>
+            
+            <p class="text-center text-gray-500 text-sm mt-4 pt-2">&copy;2025 Jashpur CodeChef Masters. All rights reserved.</p>
+        </div>
+    </footer>
+
+
+
+    <script>
+        // --- Global Variables and Constants ---
+        const RATING_TIERS = [
+            { threshold: 1500, level: "Candidate Master", color: "cc-candidate-master" },
+            { threshold: 1000, level: "Expert", color: "cc-expert" },
+            { threshold: 900, level: "Specialist", color: "cc-specialist" },
+            { threshold: 700, level: "Pupil", color: "cc-pupil" },
+            { threshold: 600, level: "Beginner", color: "cc-beginner" },
+            { threshold: 0, level: "Newbie", color: "cc-newbie" },
+        ];
+        const LOCAL_STORAGE_KEY = 'jcm_leaderboard_data';
+        let allStudentsData = [];
+        let studentToDeleteId = null;
+
+        // Base64 variables for temporary photo storage during modal interactions
+        let tempPhotoBase64Edit = '';
+        let tempPhotoBase64Add = '';
+        // --- Utility Functions ---
+
+        /**
+         * Generates a placeholder image URL with initials based on the student's name.
+         */
+        function generatePhotoUrl(name) {
+            const parts = name.split(' ');
+            let initials = '';
+            if (parts.length > 0) initials += parts[0][0];
+            if (parts.length > 1) initials += parts[parts.length - 1][0];
+            else if (parts.length === 1 && parts[0].length > 1) initials += parts[0][1];
+            
+            initials = initials.toUpperCase();
+            
+            // Generate a simple hash from the name to pick a color for variety
+            const hash = name.split('').reduce((acc, char) => char.charCodeAt(0) + ((acc << 5) - acc), 0);
+            const colorIndex = Math.abs(hash) % 5;
+            const colors = ['#3b82f6', '#10b981', '#f97316', '#a855f7', '#ef4444'];
+            const bgColor = colors[colorIndex];
+            
+            return `https://placehold.co/100x100/${bgColor.substring(1)}/ffffff?text=${initials}`;
+        }
+
+        function getLevelData(rating) {
+            for (const tier of RATING_TIERS) {
+                if (rating >= tier.threshold) {
+                    return { level: tier.level, colorClass: tier.color };
+                }
+            }
+            return { level: "Newbie", colorClass: "cc-newbie" };
+        }
+
+        function hasLevelIncreased(student) {
+            if (student.previous_rating === undefined || student.previous_rating === null) return false;
+
+            const currentLevel = getLevelData(student.rating).level;
+            const previousLevel = getLevelData(student.previous_rating).level;
+
+            // Simple check: if the current rating is higher than the previous, and the level name has changed, it's an increment.
+            // Since RATING_TIERS is ordered highest to lowest, finding the index works:
+            const currentIndex = RATING_TIERS.findIndex(t => t.level === currentLevel);
+            const previousIndex = RATING_TIERS.findIndex(t => t.level === previousLevel);
+
+            return currentIndex < previousIndex; 
+        }
+
+        // --- Local Storage Management ---
+
+        function loadData() {
+            const storedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (storedData) {
+                // Parse the stored JSON data
+                allStudentsData = JSON.parse(storedData);
+            } else {
+                // If no data, use the initial seed data and save it
+                allStudentsData = initialSeedData;
+                saveData(); 
+            }
+            initializeLeaderboard(allStudentsData);
+        }
+
+        function saveData() {
+            // Stringify the current data and save it
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(allStudentsData));
+            initializeLeaderboard(allStudentsData); // Re-render after saving
+        }
+
+
+        // --- Rendering Functions ---
+
+        /**
+         * Generates the HTML for a single student card.
+         */
+        function createCard(student, index) {
+            let rank = index + 1;
+            const levelData = getLevelData(student.rating);
+            const level = levelData.level;
+            const colorClass = levelData.colorClass;
+            const photoSrc = student.photoBase64 || student.photoUrl;
+
+            let cardClasses = 'student-card cc-dark p-4 rounded-xl flex items-center shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl';
+            let rankElement = `<div class="text-4xl font-black mr-4">${rank}</div>`;
+            let appreciationStyle = '';
+
+            // Apply grand appreciation styling for the top 3
+            if (rank === 1) {
+                appreciationStyle = 'top-1-card flex-col text-center p-6';
+                rankElement = `<div class="text-6xl text-gray-900 drop-shadow-lg mb-2">🥇</div>`;
+                cardClasses = 'student-card top-1-card p-6 rounded-2xl flex flex-col items-center justify-center shadow-2xl transition-all duration-300 hover:scale-[1.03]';
+            } else if (rank === 2) {
+                appreciationStyle = 'top-2-card flex-col text-center p-6';
+                rankElement = `<div class="text-5xl text-gray-800 drop-shadow-lg mb-2">🥈</div>`;
+                cardClasses = 'student-card top-2-card p-6 rounded-2xl flex flex-col items-center justify-center shadow-xl transition-all duration-300 hover:scale-[1.03]';
+            } else if (rank === 3) {
+                appreciationStyle = 'top-3-card flex-col text-center p-6';
+                rankElement = `<div class="text-5xl text-gray-800 drop-shadow-lg mb-2">🥉</div>`;
+                cardClasses = 'student-card top-3-card p-6 rounded-2xl flex flex-col items-center justify-center shadow-lg transition-all duration-300 hover:scale-[1.03]';
+            }
+
+            // Determine content alignment based on card type
+            const contentAlignment = (rank <= 3) ? 'items-center text-center' : 'items-start text-left';
+            const textColor = (rank <= 3) ? 'text-gray-900' : 'text-white';
+            const borderColor = (rank === 1 ? 'border-yellow-600' : (rank === 2 ? 'border-gray-500' : (rank === 3 ? 'border-amber-700' : 'border-gray-700')));
+
+            // Conditional margin class for the image container: 
+            const imageMarginClass = (rank <= 3) ? 'mb-3' : 'mr-4';
+
+            return `
+                <div class="${cardClasses} ${appreciationStyle}" onclick="openEditModal('${student.id}')">
+                    ${rank > 3 ? rankElement : ''}
+                    <div class="flex-shrink-0 ${imageMarginClass}">
+                        <img src="${photoSrc}" onerror="this.onerror=null; this.src='https://placehold.co/100x100/cccccc/333333?text=N/A';" alt="${student.name}" class="w-20 h-20 rounded-full object-cover border-4 ${borderColor}">
+                    </div>
+                    <div class="flex-grow ${contentAlignment}">
+                        <p class="text-xl font-bold mb-1 ${textColor} truncate">${student.name}</p>
+                        <!-- Module and Level in specific color -->
+                        <p class="text-sm font-semibold mb-1 ${colorClass}">
+                            ${level} (${student.rating}) | Module ${student.module}
+                        </p>
+                        <p class="text-xs ${rank <= 3 ? 'text-gray-700' : 'text-gray-400'}">@${student.handle}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * Generates the HTML for a single student card (used for Level Increment).
+         */
+        function createIncrementCard(student) {
+            const currentLevelData = getLevelData(student.rating);
+            const previousLevelData = getLevelData(student.previous_rating);
+            const photoSrc = student.photoBase64 || student.photoUrl;
+
+            return `
+                <div class="increment-card p-4 rounded-xl shadow-md transition-all duration-300 hover:shadow-xl flex items-center">
+                    <div class="flex-shrink-0 mr-4">
+                        <img src="${photoSrc}" onerror="this.onerror=null; this.src='https://placehold.co/100x100/cccccc/333333?text=N/A';" alt="${student.name}" class="w-16 h-16 rounded-full object-cover border-2 border-orange-500">
+                    </div>
+                    <div class="flex-grow">
+                        <p class="text-lg font-bold mb-1 text-gray-900">${student.name}</p>
+                        <p class="text-sm font-semibold mb-1 text-gray-700">
+                            <span class="${previousLevelData.colorClass} line-through mr-1">${previousLevelData.level}</span>
+                            <span class="text-gray-800 mr-1">→</span>
+                            <span class="${currentLevelData.colorClass} font-extrabold">${currentLevelData.level}</span>
+                        </p>
+                        <p class="text-xs text-gray-600">Rating: ${student.previous_rating} → ${student.rating}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * The main rendering function, called every time data changes in local storage.
+         */
+        function initializeLeaderboard(studentsData) {
+            // 1. Sort students by current rating (highest first)
+            const sortedStudents = studentsData.sort((a, b) => b.rating - a.rating);
+
+            const topThree = sortedStudents.slice(0, 3);
+            const remainingStudents = sortedStudents.slice(3);
+            const levelIncrementStudents = studentsData.filter(hasLevelIncreased);
+            
+            // 2. Render the Top 3 (Leaderboard View)
+            const topThreeContainer = document.getElementById('top-three-container');
+            topThreeContainer.innerHTML = topThree.map((student, index) => createCard(student, index)).join('');
+
+            // 3. Render the remaining students (Leaderboard View)
+            const leaderboardGrid = document.getElementById('leaderboard-grid');
+            leaderboardGrid.innerHTML = remainingStudents.map((student, index) => createCard(student, index + 3)).join('');
+
+            // 4. Render the Level Increment students (Level Increment View)
+            const incrementGrid = document.getElementById('increment-grid');
+            if (levelIncrementStudents.length > 0) {
+                incrementGrid.innerHTML = levelIncrementStudents.map(createIncrementCard).join('');
+                document.getElementById('no-increments').classList.add('hidden');
+            } else {
+                incrementGrid.innerHTML = '';
+                document.getElementById('no-increments').classList.remove('hidden');
+            }
+        }
+        
+        // --- Modal Control ---
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(view => {
+                view.classList.add('hidden');
+            });
+            document.getElementById(`${viewId}-view`).classList.remove('hidden');
+
+            // Update subheading dynamically
+            const subheading = document.getElementById('subheading');
+            if (viewId === 'leaderboard') {
+                subheading.textContent = "Monthly Performance Leaderboard";
+            } else if (viewId === 'level-increment') {
+                subheading.textContent = "Congratulations to our Level-Up Achievers!";
+            }
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            // Reset temporary base64 photo data
+            if (modalId === 'edit-modal') tempPhotoBase64Edit = '';
+            if (modalId === 'add-modal') tempPhotoBase64Add = '';
+        }
+        
+        // --- Photo Handling (Drag and Drop / File Select) ---
+
+        function setupDragAndDrop(elementId, type) {
+            const dragArea = document.getElementById(elementId);
+            const fileInput = document.getElementById(`${type}-photo-file`);
+            const previewContainer = document.getElementById(`${type}-photo-preview-container`);
+            const defaultIcon = document.getElementById(`${type}-default-icon`);
+            const previewImg = document.getElementById(`${type}-photo-preview`);
+            
+            // Highlight effect on drag
+            dragArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dragArea.classList.add('active');
+            });
+
+            // Remove highlight
+            dragArea.addEventListener('dragleave', () => {
+                dragArea.classList.remove('active');
+            });
+
+            // Handle drop event
+            dragArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dragArea.classList.remove('active');
+                if (e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    handlePhotoUpload({ target: fileInput }, type);
+                }
+            });
+            
+            // Allow click to open file dialog
+            dragArea.addEventListener('click', () => {
+                 fileInput.click();
+            });
+        }
+        
+        function handlePhotoUpload(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Data = e.target.result;
+                
+                // Set global temp variable
+                if (type === 'edit') {
+                    tempPhotoBase64Edit = base64Data;
+                } else if (type === 'add') {
+                    tempPhotoBase64Add = base64Data;
+                }
+
+                // Update the preview image
+                const previewImg = document.getElementById(`${type}-photo-preview`);
+                const defaultIcon = document.getElementById(`${type}-default-icon`);
+                
+                previewImg.src = base64Data;
+                previewImg.classList.remove('hidden');
+                if (defaultIcon) defaultIcon.classList.add('hidden');
+                
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- Add Student Logic ---
+        
+        function openAddModal() {
+            // Reset form and temporary data
+            document.getElementById('add-form').reset();
+            tempPhotoBase64Add = '';
+            
+            // Reset photo preview
+            const previewImg = document.getElementById('add-photo-preview');
+            const defaultIcon = document.getElementById('add-default-icon');
+            
+            previewImg.src = '';
+            previewImg.classList.add('hidden');
+            if (defaultIcon) defaultIcon.classList.remove('hidden');
+
+            openModal('add-modal');
+        }
+
+        function addStudentData(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('add-name').value.trim();
+            const handle = document.getElementById('add-handle').value.trim();
+            const rating = parseInt(document.getElementById('add-rating').value, 10);
+            const previousRating = parseInt(document.getElementById('add-previous-rating').value, 10);
+            const module = document.getElementById('add-module').value;
+
+            // Simple uniqueness check
+            if (allStudentsData.some(s => s.handle.toLowerCase() === handle.toLowerCase())) {
+                console.error("Error: CodeChef Handle must be unique.");
+                alert('Error: This CodeChef Handle already exists. Please use a unique handle.');
+                return;
+            }
+
+            const newId = handle + '_' + Date.now();
+            let photoUrl = generatePhotoUrl(name); // Default placeholder
+            let photoBase64 = tempPhotoBase64Add; // Use uploaded image if available
+
+            const newStudent = {
+                id: newId,
+                name: name,
+                handle: handle,
+                rating: rating,
+                previous_rating: previousRating,
+                module: module,
+                photoUrl: photoUrl,
+                // Only include photoBase64 if an image was uploaded
+                ...(photoBase64 && { photoBase64: photoBase64 })
+            };
+
+            allStudentsData.push(newStudent);
+            saveData(); 
+            closeModal('add-modal');
+        }
+
+        // --- Edit Student Logic ---
+
+        function openEditModal(id) {
+            const student = allStudentsData.find(s => s.id === id);
+            if (!student) return;
+
+            // Set global ID for delete confirmation
+            studentToDeleteId = id; 
+
+            // Set temporary base64 data for editing session
+            tempPhotoBase64Edit = student.photoBase64 || ''; 
+
+            // Populate form fields
+            document.getElementById('edit-doc-id').value = student.id;
+            document.getElementById('edit-handle').value = student.handle; // Handle is typically immutable/key
+            document.getElementById('edit-name').value = student.name;
+            document.getElementById('edit-rating').value = student.rating;
+            document.getElementById('edit-previous-rating').value = student.previous_rating;
+            document.getElementById('edit-module').value = student.module;
+            document.getElementById('edit-photo-base64').value = student.photoBase64 || '';
+            
+            // Setup photo preview
+            const photoSrc = student.photoBase64 || student.photoUrl;
+            document.getElementById('edit-photo-preview').src = photoSrc;
+            document.getElementById('edit-photo-preview').classList.remove('hidden');
+            
+            openModal('edit-modal');
+        }
+
+        function saveEditedData(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('edit-doc-id').value;
+            const studentIndex = allStudentsData.findIndex(s => s.id === id);
+
+            if (studentIndex === -1) return;
+
+            // Get form values
+            const newName = document.getElementById('edit-name').value.trim();
+            const newRating = parseInt(document.getElementById('edit-rating').value, 10);
+            const newPreviousRating = parseInt(document.getElementById('edit-previous-rating').value, 10);
+            const newModule = document.getElementById('edit-module').value;
+            
+            // Get the current photo base64 (which might have been updated by file dialog/drag-drop)
+            const newPhotoBase64 = tempPhotoBase64Edit; 
+
+            // Update the student object
+            allStudentsData[studentIndex] = {
+                ...allStudentsData[studentIndex],
+                name: newName,
+                rating: newRating,
+                previous_rating: newPreviousRating,
+                module: newModule,
+                // Update default photoUrl if name changed AND there is no custom Base64 photo
+                photoUrl: allStudentsData[studentIndex].photoUrl ? generatePhotoUrl(newName) : allStudentsData[studentIndex].photoUrl,
+                // Save the new base64 data, or remove the field if it's empty
+                ...(newPhotoBase64 ? { photoBase64: newPhotoBase64 } : { photoBase64: undefined })
+            };
+
+            saveData(); 
+            closeModal('edit-modal');
+        }
+
+        // --- Delete Logic ---
+
+        function openDeleteConfirmModal() {
+            closeModal('edit-modal'); // Close edit modal first
+            const student = allStudentsData.find(s => s.id === studentToDeleteId);
+            if (!student) return;
+            document.getElementById('delete-student-name').textContent = student.name;
+            openModal('delete-confirm-modal');
+        }
+
+        function deleteConfirmed() {
+            if (!studentToDeleteId) return;
+            
+            allStudentsData = allStudentsData.filter(s => s.id !== studentToDeleteId);
+            
+            saveData();
+            closeModal('delete-confirm-modal');
+            studentToDeleteId = null; 
+        }
+
+        // --- Initialization ---
+
+        window.onload = function() {
+            loadData();
+            showView('leaderboard'); 
+            
+            // Setup drag-and-drop listeners for both modals
+            setupDragAndDrop('add-photo-drag-area', 'add');
+            setupDragAndDrop('edit-photo-drag-area', 'edit');
+        };
+
+        // Expose functions globally for HTML attributes
+        window.showView = showView;
+        window.openEditModal = openEditModal;
+        window.openAddModal = openAddModal;
+        window.closeModal = closeModal;
+        window.addStudentData = addStudentData;
+        window.saveEditedData = saveEditedData;
+        window.openDeleteConfirmModal = openDeleteConfirmModal;
+        window.deleteConfirmed = deleteConfirmed;
+        window.handlePhotoUpload = handlePhotoUpload;
+    </script>
+</body>
+</html>
